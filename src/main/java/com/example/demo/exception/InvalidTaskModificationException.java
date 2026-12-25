@@ -1,0 +1,7 @@
+package com.example.demo.exception;
+
+public class InvalidTaskModificationException extends RuntimeException{
+    public InvalidTaskModificationException(String message) {
+        super(message);
+    }
+}
