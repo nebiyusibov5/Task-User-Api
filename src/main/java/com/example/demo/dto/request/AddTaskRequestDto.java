@@ -20,6 +20,4 @@ public class AddTaskRequestDto {
     @Min(1) @Max(100)
     Short taskWeight;
     Integer assigneeId;
-    @NotNull
-    Integer createdById;
 }

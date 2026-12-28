@@ -30,6 +30,7 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
     public UserResponseDto getById(@PathVariable Integer id){
         return service.getById(id);
 
@@ -40,21 +41,25 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteUser(@PathVariable Integer id){
         service.deleteUser(id);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
     public void updateUser(@PathVariable Integer id,@RequestBody @Valid UpdateUserRequestDto requestDto){
         service.updateUser(id,requestDto);
     }
 
     @PatchMapping("/activate/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public void activateUser(@PathVariable Integer id){
         service.activateUser(id);
     }
 
     @PatchMapping("/{id}/password")
+    @PreAuthorize("#id == principal.id")
     public void changePassword(@PathVariable Integer id, @RequestBody @Valid ChangePasswordRequestDto requestDto){
         service.changePassword(id, requestDto);
     }

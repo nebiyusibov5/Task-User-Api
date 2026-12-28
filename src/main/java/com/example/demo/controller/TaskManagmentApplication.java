@@ -7,9 +7,11 @@ import com.example.demo.dto.response.PageResponseDto;
 import com.example.demo.dto.response.TaskResponseDto;
 import com.example.demo.entity.TaskPriority;
 import com.example.demo.entity.TaskStatus;
+import com.example.demo.entity.UserEntity;
 import com.example.demo.service.TaskService;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -43,17 +45,19 @@ public class TaskManagmentApplication {
     ;
 
     @PostMapping
-    public void saveTask(@RequestBody @Valid AddTaskRequestDto requestDto) {
-        service.saveTask(requestDto);
-    }
-
-    @DeleteMapping("/{id}")
-    public void deleteById(@PathVariable Integer id) {
-        service.deleteById(id);
+    public void saveTask(@RequestBody @Valid AddTaskRequestDto dto,
+                         @AuthenticationPrincipal UserEntity user) {
+        service.saveTask(dto, user);
     }
 
     @PutMapping("/{id}")
-    public void update(@PathVariable Integer id,@RequestBody @Valid UpdateTaskRequestDto requestDto) {
-        service.update(id,requestDto);
+    public void update(@PathVariable Integer id, @RequestBody @Valid UpdateTaskRequestDto dto,
+                       @AuthenticationPrincipal UserEntity user) {
+        service.update(id, dto, user);
+    }
+
+    @DeleteMapping("/{id}")
+    public void deleteById(@PathVariable Integer id, @AuthenticationPrincipal UserEntity user) {
+        service.deleteById(id, user);
     }
 }

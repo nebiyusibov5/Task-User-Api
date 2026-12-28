@@ -120,6 +120,9 @@ public class UserService {
         if (!isCorrect){
             throw new InvalidPasswordException("Old password is incorrect!");
         }
+        if (!requestDto.getNewPassword().equals(requestDto.getConfirmPassword())) {
+            throw new InvalidPasswordException("Passwords do not match!");
+        }
             entity.setPassword(passwordEncoder.encode(requestDto.getNewPassword()));
             repository.save(entity);
 

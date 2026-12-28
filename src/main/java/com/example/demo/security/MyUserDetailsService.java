@@ -17,7 +17,7 @@ public class MyUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        return repository.findByUsernameAndEnabledTrue(username)git
+        return repository.findByUsernameAndEnabledTrue(username)
                 .orElseThrow(()->new UsernameNotFoundException("User not found!"));
     }
 }

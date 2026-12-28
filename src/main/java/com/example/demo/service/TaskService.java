@@ -22,6 +22,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -48,7 +49,7 @@ public class TaskService {
             TaskPriority taskPriority
     ) {
 
-        Pageable pageable = (Pageable) PageRequest.of(
+        Pageable pageable = PageRequest.of(
                 pageNumber,
                 pageSize,
                 Sort.by(Sort.Direction.DESC, "id")
@@ -58,7 +59,7 @@ public class TaskService {
                 TaskSpecification.hasTaskStatus(taskStatus),
                 TaskSpecification.hasTaskPriority(taskPriority)
         );
-        Page<TaskEntity> page = repository.findAll(specification, (org.springframework.data.domain.Pageable) pageable);
+        Page<TaskEntity> page = repository.findAll(specification, pageable);
         List<AllTaskResponseDto> elements = page.getContent()
                 .stream()
                 .map(converter::toAllTaskResponseDtoFromEntity)
@@ -82,22 +83,19 @@ public class TaskService {
     }
 
     // create
-    public void saveTask(AddTaskRequestDto requestDto) {
+    public void saveTask(AddTaskRequestDto requestDto, UserEntity currentUser) {
         log.debug("Task saving, title={}", requestDto.getTitle());
         if (repository.existsByTitleIgnoreCase(requestDto.getTitle())) {
             log.warn("Task already exists, title={}", requestDto.getTitle());
             throw new TaskAlreadyExistsException("Task already exists!");
         }
-        UserEntity createBy = userRepository.findById(requestDto.getCreatedById())
-                .orElseThrow(() -> new UserNotFoundException("User Not Found!"));
-
         UserEntity assignee = null;
         if (requestDto.getAssigneeId() != null) {
             assignee = userRepository.findById(requestDto.getAssigneeId())
                     .orElseThrow(() -> new UserNotFoundException("Assignee not found!"));
         }
         TaskEntity entity = converter.toEntityFromAddTaskRequestDto(requestDto);
-        entity.setCreatedBy(createBy);
+        entity.setCreatedBy(currentUser);
         entity.setAssignee(assignee);
 
         entity = repository.save(entity);
@@ -105,13 +103,13 @@ public class TaskService {
     }
 
     //delete
-    public void deleteById(Integer id) {
+    @Transactional
+    public void deleteById(Integer id, UserEntity currentUser) {
         log.debug("Task deleting, id={}", id);
-        if (getEntityById(id).getStatus().equals(false)) {
-            log.warn("Task already deleted, id={}", id);
-            throw new TaskAlreadyDeletedException("task already deleted!");
-        }
         TaskEntity entity = getEntityById(id);
+        if (!isOwnerOrAdmin(entity, currentUser)) {
+            throw new AccessDeniedException("Access denied");
+        }
         entity.setStatus(false);
         repository.save(entity);
         log.info("Task deleted, id={}", id);
@@ -119,9 +117,13 @@ public class TaskService {
 
 
     //update
-    public void update(Integer id, UpdateTaskRequestDto requestDto) {
+    @Transactional
+    public void update(Integer id, UpdateTaskRequestDto requestDto, UserEntity currentUser) {
         log.debug("Task updating, id={}", id);
         TaskEntity entity = getEntityById(id);
+        if (!isOwnerOrAdmin(entity, currentUser) && !isAssignee(entity, currentUser)) {
+            throw new AccessDeniedException("Access denied");
+        }
 
         if (repository.existsByTitleAndIdNot(requestDto.getTitle(), id)) {
             log.warn("Task already exists, id={}, title={}", id, requestDto.getTitle());
@@ -145,6 +147,17 @@ public class TaskService {
 
         repository.save(entity);
         log.info("Task updated, id={}", id);
+    }
+
+    private boolean isOwnerOrAdmin(TaskEntity task, UserEntity user) {
+        boolean admin = user.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        return admin || (task.getCreatedBy() != null
+                && task.getCreatedBy().getId().equals(user.getId()));
+    }
+
+    private boolean isAssignee(TaskEntity task, UserEntity user) {
+        return task.getAssignee() != null && task.getAssignee().getId().equals(user.getId());
     }
 
     private TaskEntity getEntityById(Integer id) {
