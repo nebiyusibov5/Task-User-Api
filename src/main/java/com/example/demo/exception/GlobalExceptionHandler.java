@@ -212,6 +212,17 @@ public class GlobalExceptionHandler {
 
         return response;
     }
+    @ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public Map<String, Object> handleAuthentication() {
+        return Map.of("status", 401, "message", "Invalid credentials");
+    }
+
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public Map<String, Object> handleAccessDenied() {
+        return Map.of("status", 403, "message", "Access denied");
+    }
 
 
 }

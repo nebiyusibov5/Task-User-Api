@@ -57,7 +57,7 @@ public class UserService {
                 page.getSize(),
                 page.getTotalElements(),
                 page.getTotalPages(),
-                page.hasNext()
+                !page.hasNext()
         );
     }
 
