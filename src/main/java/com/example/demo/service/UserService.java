@@ -7,12 +7,16 @@ import com.example.demo.dto.request.UpdateUserRequestDto;
 import com.example.demo.dto.response.AllUserResponseDto;
 import com.example.demo.dto.response.PageResponseDto;
 import com.example.demo.dto.response.UserResponseDto;
+import com.example.demo.entity.RoleEntity;
 import com.example.demo.entity.UserEntity;
+import com.example.demo.entity.UserRoleEntity;
 import com.example.demo.exception.InvalidPasswordException;
 import com.example.demo.exception.UserAlreadyActivatedException;
 import com.example.demo.exception.UserAlreadyExistsException;
 import com.example.demo.exception.UserNotFoundException;
+import com.example.demo.repository.RoleRepository;
 import com.example.demo.repository.UserRepository;
+import com.example.demo.repository.UserRoleRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -30,6 +34,8 @@ public class UserService {
     private final UserRepository repository;
     private  final UserConverter converter;
     private  final PasswordEncoder passwordEncoder;
+    private final RoleRepository roleRepository;
+    private final UserRoleRepository userRoleRepository;
 
     public PageResponseDto<AllUserResponseDto> getAll(
             int pageNumber,
@@ -72,7 +78,12 @@ public class UserService {
         }
         UserEntity entity=converter.toEntityFromAddUserRequestDto(requestDto);
         entity.setPassword(passwordEncoder.encode(requestDto.getPassword()));
+        entity.setEnabled(true);
         repository.save(entity);
+
+        RoleEntity role = roleRepository.findByAuthority("ROLE_USER")
+                .orElseGet(() -> roleRepository.save(new RoleEntity(null, "ROLE_USER")));
+        userRoleRepository.save(new UserRoleEntity(null, entity, role));
     }
     //delete
     public void deleteUser(Integer id){
